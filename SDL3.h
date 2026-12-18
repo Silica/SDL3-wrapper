@@ -666,66 +666,13 @@ struct Process : private noncopyable
 	}
 };
 
-struct Window : private noncopyable
-{
-	SDL_Window *window;
-	Window(const std::string &title, int w, int h, SDL_WindowFlags flags)
-	{
-		window = SDL_CreateWindow(title.c_str(), w, h, flags);
-	}
-	explicit Window(SDL_Window *w) { window = w; }
-	~Window()
-	{
-		if (window) { SDL_DestroyWindow(window); }
-	}
-
-	explicit operator bool() const { return window; }
-	SDL_Window *get() const { return window; }
-
-	SDL_WindowID GetID() const { return SDL_GetWindowID(window); }
-	SDL_WindowFlags GetFlags() { return SDL_GetWindowFlags(window); }
-	std::string GetTitle() { return SDL_GetWindowTitle(window); }
-	bool SetTitle(const std::string &title) { return SDL_SetWindowTitle(window, title.c_str()); }
-
-	auto GetPosition()
-	{
-		std::pair<int, int> pos;
-		SDL_GetWindowPosition(window, &pos.first, &pos.second);
-		return pos;
-	}
-	auto GetSize()
-	{
-		std::pair<int, int> size;
-		SDL_GetWindowSize(window, &size.first, &size.second);
-		return size;
-	}
-	auto GetSizeInPixels()
-	{
-		std::pair<int, int> size;
-		SDL_GetWindowSizeInPixels(window, &size.first, &size.second);
-		return size;
-	}
-	bool SetSize(int w, int h) { return SDL_SetWindowSize(window, w, h); }
-	bool SetResizable(bool resizable) { return SDL_SetWindowResizable(window, resizable); }
-
-	bool Show() { return SDL_ShowWindow(window); }
-	bool Hide() { return SDL_HideWindow(window); }
-	bool StartTextInput() { return SDL_StartTextInput(window); }
-	bool StopTextInput() { return SDL_StopTextInput(window); }
-	bool Maximize() { return SDL_MaximizeWindow(window); }
-	bool Minimize() { return SDL_MinimizeWindow(window); }
-	bool Restore() { return SDL_RestoreWindow(window); }
-	bool Raise() { return SDL_RaiseWindow(window); }
-	bool IsFullscreen() const { return (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0; }
-	bool SetFullscreen(bool fullscreen) { return SDL_SetWindowFullscreen(window, fullscreen); }
-	void WarpMouse(float x, float y) { SDL_WarpMouseInWindow(window, x, y); }
-};
-
 enum class PixelFormat : Uint32
 {
 	Unknown = 0,
+	RGBA32 = SDL_PIXELFORMAT_RGBA32,
 	RGB24 = SDL_PIXELFORMAT_RGB24,
 	RGBA8888 = SDL_PIXELFORMAT_RGBA8888,
+	ABGR8888 = SDL_PIXELFORMAT_ABGR8888,
 	ARGB8888 = SDL_PIXELFORMAT_ARGB8888,
 	BGR24 = SDL_PIXELFORMAT_BGR24,
 };
@@ -820,6 +767,69 @@ struct TemporarySurface : Surface
 {
 	TemporarySurface(SDL_Surface *s) : Surface(s) {}
 	~TemporarySurface() { surface = nullptr; }
+	TemporarySurface(TemporarySurface &s) : Surface(s.surface) {}
+	TemporarySurface &operator=(TemporarySurface &s)
+	{
+		surface = s.surface;
+		return *this;
+	}
+};
+
+struct Window : private noncopyable
+{
+	SDL_Window *window;
+	Window(const std::string &title, int w, int h, SDL_WindowFlags flags)
+	{
+		window = SDL_CreateWindow(title.c_str(), w, h, flags);
+	}
+	explicit Window(SDL_Window *w) { window = w; }
+	~Window()
+	{
+		if (window) { SDL_DestroyWindow(window); }
+	}
+
+	explicit operator bool() const { return window; }
+	SDL_Window *get() const { return window; }
+
+	SDL_WindowID GetID() const { return SDL_GetWindowID(window); }
+	SDL_WindowFlags GetFlags() { return SDL_GetWindowFlags(window); }
+	std::string GetTitle() { return SDL_GetWindowTitle(window); }
+	bool SetTitle(const std::string &title) { return SDL_SetWindowTitle(window, title.c_str()); }
+	bool SetIcon(Surface &icon) { return SDL_SetWindowIcon(window, icon.surface); }
+	TemporarySurface GetSurface() { return TemporarySurface(SDL_GetWindowSurface(window)); }
+
+	auto GetPosition()
+	{
+		std::pair<int, int> pos;
+		SDL_GetWindowPosition(window, &pos.first, &pos.second);
+		return pos;
+	}
+	auto GetSize()
+	{
+		std::pair<int, int> size;
+		SDL_GetWindowSize(window, &size.first, &size.second);
+		return size;
+	}
+	auto GetSizeInPixels()
+	{
+		std::pair<int, int> size;
+		SDL_GetWindowSizeInPixels(window, &size.first, &size.second);
+		return size;
+	}
+	bool SetSize(int w, int h) { return SDL_SetWindowSize(window, w, h); }
+	bool SetResizable(bool resizable) { return SDL_SetWindowResizable(window, resizable); }
+
+	bool Show() { return SDL_ShowWindow(window); }
+	bool Hide() { return SDL_HideWindow(window); }
+	bool StartTextInput() { return SDL_StartTextInput(window); }
+	bool StopTextInput() { return SDL_StopTextInput(window); }
+	bool Maximize() { return SDL_MaximizeWindow(window); }
+	bool Minimize() { return SDL_MinimizeWindow(window); }
+	bool Restore() { return SDL_RestoreWindow(window); }
+	bool Raise() { return SDL_RaiseWindow(window); }
+	bool IsFullscreen() const { return (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0; }
+	bool SetFullscreen(bool fullscreen) { return SDL_SetWindowFullscreen(window, fullscreen); }
+	void WarpMouse(float x, float y) { SDL_WarpMouseInWindow(window, x, y); }
 };
 
 struct ScaleMode
